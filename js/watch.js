@@ -1,0 +1,32 @@
+// 「見るだけ」の台本。1つの場面＝短い説明＋動き
+import { EVIEW } from './eye.js?v=20261224a'; import { RVIEW, S } from './ear.js?v=20261224a'; import { HVIEW } from './head.js?v=20261224a'; import { ROUTE, ORDER, FORM } from './facts.js?v=20261224a'; import { UI, R, RS } from './text.js?v=20261224a'; import { taiko } from './sfx.js?v=20261224a';
+export const STORY = { eye: ['光の通り道', '目に入った光が、脳に伝わるまで', 'eye'], pupil: ['ひとみの大きさ', '明るさで変わる、光の量', 'eye'], img: ['網膜の像', '像は、上下左右が逆になる', 'eye'], ear: ['音の通り道', '耳に入った音が、脳に伝わるまで', 'ear'], vib: ['振動の伝わり方', '大きい音と小さい音', 'ear'], cmp: ['目と耳をくらべる', '同じ所と、ちがう所', 'both'] };
+export const EU = { out: .3, cornea: .45, pupil: .57, lens: .63, vit: .82, ret: 1, nerve: 1, brain: 1 }, RU = { out: 4.4, pinna: 7, canal: S.drum - .4, drum: S.oss, oss: S.coch, coch: S.an, an: S.end, brain: S.end };
+export function steps(k, X) {
+  const { eye: e, ear: a, head: h } = X.W, st = X.stage, wait = ms => st.wait(ms), eye = (o, v = 'side') => { X.use('eye'); e.moveObj(0, 0); e.setObj('chick'); e.show(o, true); e.view(EVIEW[v], true); }, ear = (o, v = 'drum') => { X.use('ear'); a.show(o, true); a.view(RVIEW[v], true); }, head = (o, v) => { X.use('head'); h.show(o, true); h.view(HVIEW[v], true); };
+  const beat = (v = .6) => { a.hitStick(); taiko(v); }, fr = (x, y, ms) => st.tween(ms, q => { a.front = x + (y - x) * q; }, q => q), up = (x, y, ms) => st.tween(ms, q => { e.upto = x + (y - x) * q; }), hd = (o, v) => ({ set() { head({ ...o, u: 0, glow: 0 }, v); X.form('sig'); }, run: async () => { await st.tween(2600, q => { h.u = q; }, q => q); h.glowT = 1; await wait(900); } });
+  if (k === 'eye') return ROUTE.eye.map((r, i) => r.k === 'brain' ? { cap: r.t, ...hd({ eye: 1, light: 1, labels: ['eye', 'on', 'brain'] }, 'eye') } : {
+    cap: r.t, set() { const p = i ? EU[ROUTE.eye[i - 1].k] : 0; eye({ obj: 1, rays: 'obj', upto: p, hi: r.k === 'out' ? [] : [r.k], labels: r.k === 'out' ? [] : [{ k: r.k, on: 1 }], sig: 0, img: r.k === 'nerve' }); X.form(r.f); }, run: async () => { await wait(300); await up(e.upto, EU[r.k], 1500); if (r.k === 'ret') e.imgT = 1; if (r.k === 'nerve') e.sigT = 1; await wait(1100); },
+  });
+  if (k === 'ear') return ROUTE.ear.map((r, i) => r.k === 'brain' ? { cap: r.t, ...hd({ ear: 1, sound: 1, labels: ['ear', 'an', 'brain'] }, 'ear') } : {
+    cap: r.t, set() { const v = i < 3 ? 'drum' : i < 5 ? 'mid' : 'deep'; ear({ src: 1, front: i ? RU[ROUTE.ear[i - 1].k] : 0, hi: r.k === 'out' ? [] : [r.k], labels: r.k === 'out' ? [] : [{ k: r.k, on: 1 }], amp: .8 }, v); X.form(r.f); }, run: async () => { if (i < 2) { beat(.7); } await fr(a.front, RU[r.k], i < 3 ? 2400 : 1600); await wait(1500); },
+  });
+  if (k === 'pupil') { const c = (cap, l0, l1, v, x = {}) => ({ cap, set() { eye({ cut: v !== 'front', lid: v === 'front', lux: l0, rays: v === 'front' ? null : 'par', hi: x.hi || [], labels: x.lab || [] }, v); e.pupil = e.pupilFor(l0); X.form(null); X.room(l0); }, run: async () => { await wait(500); await st.tween(1000, q => { e.lux = l0 + (l1 - l0) * q; X.room(e.lux); }); await wait(l1 < l0 ? 2200 : 1300); }, off: () => X.room(null) }); return [
+    c('目の中央の黒い部分が<b>ひとみ</b>。まわりの茶色い部分が<b>虹彩</b>だ。', .55, .55, 'front', { lab: ['pupil', 'iris'] }), c('まわりが<b>明るい</b>と、ひとみは<b>小さく</b>なる。', .55, 1, 'front'), c('まわりが<b>暗い</b>と、ひとみは<b>大きく</b>なる。', 1, .06, 'front'),
+    c('横から見よう。明るいときは、虹彩が光をさえぎって、目に入る量を<b>へらす</b>。', .55, 1, 'par', { hi: ['iris'], lab: ['iris', 'pupil'] }), c('暗いときは、ひとみを大きくして、光を<b>多く</b>入れる。', 1, .06, 'par', { hi: ['iris'], lab: ['iris', 'pupil'] }),
+  ]; }
+  if (k === 'img') { const s = (cap, y0, z0, y1, z1, x = {}) => ({ cap, set() { eye({ obj: 1, rays: 'obj', upto: x.up ? 0 : 1, img: !x.up, hi: x.hi || [] }, 'side'); e.moveObj(y0, z0); X.form(null); }, pic: x.pic === 0 ? null : { t: 'どちらも、同じ向きから見たところ', h: X.pair() }, run: async () => { await wait(500); if (x.up) { await up(0, 1, 2200); e.imgT = 1; await wait(1000); } else if (y0 !== y1 || z0 !== z1) await st.tween(1700, q => e.moveObj(y0 + (y1 - y0) * q, z0 + (z1 - z0) * q)); await wait(900); } }); return [
+    s('物の<b>上</b>から来た光は、網膜の<b>下</b>に集まる。<b>下</b>から来た光は、<b>上</b>に集まる。', 0, 0, 0, 0, { up: 1, pic: 0 }), s('だから、網膜の像は、物と<b>上下左右が逆</b>になる。', 0, 0, 0, 0, { hi: ['ret'] }), s('物が<b>上</b>に動くと、像は<b>下</b>に動く。', -.5, 0, .65, 0), s('物が<b>右</b>に動くと、像は<b>左</b>に動く。', 0, .6, 0, -.6),
+    { cap: '像は逆でも、信号を受けとった<b>脳</b>のはたらきで、元の向きに見えている。', ...hd({ eye: 1, light: 1, labels: ['eye', 'brain'] }, 'eye') },
+  ]; }
+  if (k === 'vib') { const s = (cap, v, amp, x = {}) => ({ cap, set() { ear({ src: 1, front: x.f0 ?? S.end, amp, hi: x.hi || [], labels: (x.hi || []).map(q => ({ k: q, on: 1 })) }, v); X.form(x.form || null); }, run: async () => { await wait(250); beat(amp); if (x.f0 != null) await fr(x.f0, x.f1, 3600); await wait(2600); } }); return [
+    s('音は<b>空気の振動</b>だ。空気の粒が、その場で行ったり来たりして、振動が伝わる。', 'drum', .8, { f0: 0, f1: S.drum, form: 'air' }), s('空気の振動で<b>鼓膜</b>が振動し、<b>耳小骨</b>も動く。', 'mid', .9, { hi: ['drum', 'oss'], form: 'solid' }), s('耳小骨が押すと、<b>うずまき管</b>の中の<b>液体</b>が振動する。', 'deep', .9, { hi: ['coch'], form: 'liquid' }), s('<b>小さい音</b>のとき。鼓膜の振動は小さい。', 'mid', .16, { hi: ['drum'] }), s('<b>大きい音</b>のとき。鼓膜の振動も大きい。', 'mid', 1, { hi: ['drum'] }),
+  ]; }
+  const both = (o, v = 'full') => { head(o, v); }; return [
+    { cap: '目は<b>光</b>の刺激を、耳は<b>音</b>の刺激を受けとる。刺激を受けとる体の部分を<b>感覚器官</b>という。', set() { both({ light: 1, sound: 1, labels: ['eye', 'ear'] }); X.form(null); }, run: () => wait(3000) },
+    { cap: '目では、<b>網膜</b>の細胞が光の刺激を受けとる。', set() { eye({ hi: ['ret'], labels: [{ k: 'ret', on: 1 }], obj: 1, rays: 'obj', img: 1 }); X.form('light'); }, run: () => wait(3000) },
+    { cap: '耳では、<b>うずまき管</b>の細胞が音の刺激を受けとる。', set() { ear({ src: 1, front: S.an, amp: .8, hi: ['coch'], labels: [{ k: 'coch', on: 1 }] }, 'full'); X.form('liquid'); }, run: () => wait(3000) },
+    { cap: 'どちらの刺激も<b>信号</b>に変わり、<b>神経</b>を通って<b>脳</b>に伝わる。', set() { both({ eye: 1, ear: 1, u: 0, light: 1, sound: 1, labels: ['eye', 'ear', 'brain'] }); X.form('sig'); }, run: async () => { await st.tween(3000, q => { h.u = q; }, q => q); h.glowT = 1; await wait(700); }, after: { t: 'まとめ', h: cmpTable() } },
+  ];
+}
+export const cmpTable = () => `<table class="tb"><thead><tr><th></th><th>${UI.eye}${R('目')}</th><th>${UI.ear}${R('耳')}</th></tr></thead><tbody>${[['刺激', '光', '音'], ['受けとる所', '網膜', 'うずまき管'], ['神経', '視神経', '聴神経'], ['感じる所', '脳', '脳']].map(r => `<tr><th>${R(r[0])}</th><td>${R(r[1])}</td><td>${R(r[2])}</td></tr>`).join('')}</tbody></table>`;

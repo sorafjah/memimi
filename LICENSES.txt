@@ -1,0 +1,18 @@
+目と耳のしくみ（memimi）で使っているもの
+
+■ 頭・脳・耳殻の形（data/head.bin）
+BodyParts3D, © The Database Center for Life Science licensed under CC Attribution 4.0 International
+https://dbarchive.biosciencedbc.jp/jp/bodyparts3d/
+https://creativecommons.org/licenses/by/4.0/deed.ja
+変更点：頭と首の皮ふ・大脳・小脳・脳幹・視神経・耳殻を取り出し、なめらかにして面の数を減らした。
+耳殻は、奥の部分を表示していない。
+目の中と耳の奥（外耳道・鼓膜・耳小骨・うずまき管・半規管・聴神経）は、見やすいように新しく作った模式的な形。
+STL ファイルは https://github.com/Kevin-Mattheus-Moerman/BodyParts3D から取得した。
+
+■ three.js 0.169.0
+Copyright © 2010-2024 three.js authors / MIT License
+https://github.com/mrdoob/three.js/blob/r169/LICENSE
+
+■ BIZ UDPGothic
+Copyright 2022 The BIZ UDGothic Project Authors / SIL Open Font License 1.1
+https://github.com/googlefonts/morisawa-biz-ud-gothic
